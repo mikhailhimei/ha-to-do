@@ -1,0 +1,16 @@
+{
+  "domain": "ha_to_do",
+  "name": "Покупки и дела",
+  "version": "1.0.0",
+  "documentation": "https://github.com/mikhailhimei/ha-to-do",
+  "codeowners": [
+    "@mikhailhimei"
+  ],
+  "dependencies": [
+    "todo"
+  ],
+  "config_flow": true,
+  "iot_class": "local_push",
+  "integration_type": "service",
+  "single_config_entry": true
+}

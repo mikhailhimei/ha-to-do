@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Покупки и дела",
+        "description": "Добавить в Home Assistant?"
+      }
+    },
+    "abort": {
+      "already_configured": "Уже настроено"
+    }
+  }
+}
