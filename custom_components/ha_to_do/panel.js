@@ -42,14 +42,19 @@ article button{color:var(--secondary-text-color);--mdc-icon-size:20px}
 input[type=checkbox]{flex:none;width:21px;height:21px;margin:0 1px 0 4px;accent-color:var(--accent)}
 p,small{color:var(--secondary-text-color)}small{display:block}
 p{margin:6px 0 12px;font-size:14px}
-.bulk{display:flex;gap:4px;flex-wrap:wrap}
-.bulk button{font-size:14px;min-height:38px;padding:6px 8px}
-.bulk [data-all]{color:var(--accent)}
 article.selected{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:10px}
 dialog{border:0;border-radius:20px;background:var(--surface);color:inherit;width:min(440px,95%);padding:20px;overflow-wrap:anywhere}
 dialog::backdrop{background:#0007}
 dialog h2{font-size:20px;margin-bottom:12px}
-dialog button{width:100%;padding:12px}
+dialog button{width:100%;padding:12px;border-radius:14px}
+#actions{display:grid;gap:10px}
+#actions button,#cancel,header>button,.row button,article button,#add button{border:1px solid color-mix(in srgb,currentColor 48%,transparent)}
+#actions button{background:color-mix(in srgb,currentColor 5%,transparent);font-weight:550}
+#actions button.danger,article button{color:var(--error-color,#c73838);border-color:currentColor}
+#actions button:hover:not(:disabled),#cancel:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+#cancel{margin-top:16px;font-weight:600}
+#picker,.primary{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #category{display:grid;gap:10px}
 #category input{border:1px solid var(--line);padding:12px;border-radius:10px;width:100%}
 .danger,[role=alert]{color:var(--error-color,#c73838)}
@@ -148,51 +153,7 @@ dialog button{width:100%;padding:12px}
       const target = e.target.closest("button,input");
       if (!target) return;
       const group = target.closest(".group")?.dataset.key;
-      if (target.hasAttribute("data-all")) {
-        this.chosen[group] = this.chosen[group]
-          ? null
-          : new Set(this.groupItems(group).map((i) => i.uid));
-        this.renderItems();
-        return;
-      }
-      if (target.hasAttribute("data-delete")) {
-        const chosen = this.chosen[group];
-        if (
-          !chosen?.size ||
-          !confirm("Удалить выбранные записи (" + chosen.size + ")?")
-        )
-          return;
-        const id = this.idSelected;
-        target.disabled = true;
-        try {
-          await this.h.callService("todo", "remove_item", {
-            entity_id: id,
-            item: [...chosen],
-          });
-          if (this.idSelected === id) {
-            this.chosen[group] = null;
-            this.renderItems();
-          }
-        } catch (err) {
-          this.error(err.message);
-          target.disabled = false;
-        }
-        return;
-      }
-      if (target.dataset.group) {
-        const key = target.dataset.group;
-        this.dialog(key === "done" ? "Завершено" : "Активно");
-        this.$("#actions").innerHTML =
-          '<button id="toggle">' +
-          (this[key] ? "Развернуть" : "Свернуть") +
-          " раздел</button>";
-        this.$("#toggle").onclick = () => {
-          this[key] = !this[key];
-          this.renderItems();
-          this.$("dialog").close();
-        };
-        return;
-      }
+      if (target.dataset.group) return this.groupMenu(group);
       const item = target.closest("article").dataset.uid;
       const chosen = this.chosen[group];
       if (chosen && target.tagName === "INPUT") {
@@ -295,6 +256,58 @@ dialog button{width:100%;padding:12px}
     }
     select.value = this.idSelected || "";
   }
+  groupMenu(key) {
+    const id = this.idSelected;
+    const selected = this.chosen[key];
+    const modal = this.$("dialog");
+    this.dialog(key === "done" ? "Завершено" : "Активно");
+    this.$("#actions").innerHTML = `
+      <button data-all ${this.groupItems(key).length ? "" : "disabled"}>Выбрать все</button>
+      ${selected ? "<button data-clear>Снять выделение</button>" : ""}
+      <button data-delete class="danger" ${selected?.size ? "" : "disabled"}>Удалить выбранное${selected?.size ? " (" + selected.size + ")" : ""}</button>
+      <button id="toggle">${this[key] ? "Развернуть" : "Свернуть"} раздел</button>`;
+    const update = () => {
+      this.renderItems();
+      modal.close();
+    };
+    this.$("[data-all]").onclick = () => {
+      this.chosen[key] = new Set(this.groupItems(key).map((item) => item.uid));
+      this[key] = false;
+      update();
+    };
+    if (selected)
+      this.$("[data-clear]").onclick = () => {
+        this.chosen[key] = null;
+        update();
+      };
+    this.$("#toggle").onclick = () => {
+      this[key] = !this[key];
+      update();
+    };
+    this.$("[data-delete]").onclick = async (e) => {
+      if (
+        !selected?.size ||
+        !confirm("Удалить выбранные записи (" + selected.size + ")?")
+      )
+        return;
+      const button = e.currentTarget;
+      button.disabled = true;
+      try {
+        await this.h.callService("todo", "remove_item", {
+          entity_id: id,
+          item: [...selected],
+        });
+        if (this.idSelected === id && this.chosen[key] === selected) {
+          this.chosen[key] = null;
+          this.renderItems();
+        }
+        if (button.isConnected) modal.close();
+      } catch (err) {
+        this.error(err.message);
+        button.disabled = false;
+      }
+    };
+  }
   groupItems(key) {
     return this.items.filter(
       (i) => (i.status === "completed") === (key === "done"),
@@ -313,9 +326,8 @@ dialog button{width:100%;padding:12px}
         if (chosen)
           for (const uid of chosen) if (!ids.has(uid)) chosen.delete(uid);
         if (!rows.length) this.chosen[key] = null;
-        return `<div class="group" data-key="${key}"><div class="row"><h2>${title}${this[key] ? " · " + rows.length : ""}</h2><button data-group="${key}" aria-label="Действия · ${title}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button></div>
+        return `<div class="group" data-key="${key}"><div class="row"><h2>${title}${chosen ? " · Выбрано " + chosen.size : this[key] ? " · " + rows.length : ""}</h2><button data-group="${key}" aria-label="Действия · ${title}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button></div>
         <div ${this[key] ? "hidden" : ""}>
-        ${rows.length ? `<div class="bulk"><button data-all>${chosen ? "Отмена" : "Выбрать все"}</button><button data-delete class="danger" ${chosen?.size ? "" : "disabled"}>Удалить выбранное${chosen?.size ? " (" + chosen.size + ")" : ""}</button></div>` : ""}
         ${
           rows
             .map((i) => {
@@ -328,6 +340,7 @@ dialog button{width:100%;padding:12px}
       .join("");
   }
   async select(id) {
+    if (this.$("[data-all]")) this.$("dialog").close();
     const input = this.$("#add input");
     if (this.idSelected) this.drafts.set(this.idSelected, input.value);
     input.value = this.drafts.get(id) || "";
