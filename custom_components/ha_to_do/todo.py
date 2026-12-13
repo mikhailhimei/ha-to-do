@@ -11,6 +11,7 @@ from homeassistant.components.todo import (
     TodoListEntity,
 )
 from homeassistant.components.todo import TodoListEntityFeature as Feature
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -18,11 +19,13 @@ from homeassistant.helpers.storage import Store
 
 async def async_setup_entry(hass, entry, async_add_entities):
     store = Store(hass, 1, "ha_to_do.categories")
-    categories = await store.async_load() or {}
+    saved = await store.async_load() or {}
     lock = asyncio.Lock()
     defaults = {"shopping": "Покупки", "tasks": "Дела"}
+    # Older versions stored only user-created groups, with two implicit lists.
+    categories = saved["lists"] if "lists" in saved else defaults | saved
     lists = {}
-    for key, title in (defaults | categories).items():
+    for key, title in categories.items():
         item_store = Store(hass, 1, f"ha_to_do.{key}")
         rows = await item_store.async_load() or []
         for row in rows:
@@ -34,25 +37,69 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
     async def create(call):
         name = call.data["name"]
+        ingredients = call.data.get("items", [])
         async with lock:
-            if any(
-                v.casefold() == name.casefold()
-                for v in (defaults | categories).values()
-            ):
+            names = {v.casefold() for v in categories.values()}
+            if not ingredients and name.casefold() in names:
                 raise HomeAssistantError("Такая категория уже есть")
+            title = name
+            index = 2
+            while title.casefold() in names:
+                title = f"{name} ({index})"
+                index += 1
             key = "group_" + uuid4().hex
-            await store.async_save({**categories, key: name})
-            categories[key] = name
-            lists[key] = HomeList(key, name, Store(hass, 1, f"ha_to_do.{key}"), [])
-            async_add_entities([lists[key]])
+            item_store = Store(hass, 1, f"ha_to_do.{key}")
+            items = []
+            if ingredients:
+                items = [
+                    TodoItem(
+                        uid=uuid4().hex,
+                        summary=item,
+                        status=TodoItemStatus.NEEDS_ACTION,
+                    )
+                    for item in ingredients
+                ]
+                await item_store.async_save([asdict(item) for item in items])
+            entity = HomeList(key, title, item_store, items)
+            try:
+                await store.async_save({"lists": {**categories, key: title}})
+            except Exception:
+                if ingredients:
+                    await item_store.async_remove()
+                raise
+            categories[key] = title
+            lists[key] = entity
+            async_add_entities([entity])
+            if ingredients:
+                return {"category": key, "name": title}
+            return None
+
+    hass.services.async_register(
+        "ha_to_do",
+        "create_recipe_list",
+        create,
+        schema=vol.Schema(
+            {
+                vol.Required("name"): vol.All(
+                    str, str.strip, vol.Length(min=1, max=120)
+                ),
+                vol.Required("items"): vol.All(
+                    [vol.All(str, str.strip, vol.Length(min=1, max=20000))],
+                    vol.Length(min=1, max=500),
+                ),
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    entry.async_on_unload(
+        lambda: hass.services.async_remove("ha_to_do", "create_recipe_list")
+    )
 
     async def delete_category(call):
         key = call.data["category"]
         async with lock:
-            if key not in categories or key in defaults:
-                raise HomeAssistantError(
-                    "Можно удалить только созданную вами категорию"
-                )
+            if key not in categories:
+                raise HomeAssistantError("Категория уже удалена")
             entity = lists[key]
             if call.context.user_id:
                 user = await hass.auth.async_get_user(call.context.user_id)
@@ -62,9 +109,22 @@ async def async_setup_entry(hass, entry, async_add_entities):
                     raise Unauthorized()
             async with entity.change_lock:
                 remaining = {k: v for k, v in categories.items() if k != key}
-                await store.async_save(remaining)
+                fallback = not remaining
+                if fallback:
+                    new_key = "group_" + uuid4().hex
+                    remaining[new_key] = "По умолчанию"
+                await store.async_save({"lists": remaining})
                 entity.deleted = True
                 del categories[key], lists[key]
+                if fallback:
+                    categories.update(remaining)
+                    lists[new_key] = HomeList(
+                        new_key,
+                        remaining[new_key],
+                        Store(hass, 1, f"ha_to_do.{new_key}"),
+                        [],
+                    )
+                    async_add_entities([lists[new_key]])
                 registry = er.async_get(hass)
                 entity_id = registry.async_get_entity_id(
                     "todo", "ha_to_do", entity.unique_id

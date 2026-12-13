@@ -9,7 +9,7 @@ create_category:
         text:
 delete_category:
   name: Удалить категорию
-  description: Удаляет пользовательскую категорию вместе со всеми записями.
+  description: Удаляет выбранную категорию вместе со всеми записями. После удаления последней создаётся пустая категория «По умолчанию».
   fields:
     category:
       name: Идентификатор категории
@@ -17,3 +17,17 @@ delete_category:
       required: true
       selector:
         text:
+create_recipe_list:
+  name: Создать список продуктов из рецепта
+  description: Создаёт отдельный список и возвращает его название и идентификатор.
+  fields:
+    name:
+      name: Название рецепта
+      required: true
+      selector:
+        text:
+    items:
+      name: Продукты
+      required: true
+      selector:
+        object:
