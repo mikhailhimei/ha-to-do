@@ -1,7 +1,7 @@
 {
   "domain": "ha_to_do",
   "name": "Покупки и дела",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "documentation": "https://github.com/mikhailhimei/ha-to-do",
   "codeowners": ["@mikhailhimei"],
   "dependencies": ["todo", "frontend", "http", "panel_custom"],

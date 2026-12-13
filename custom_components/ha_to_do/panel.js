@@ -10,37 +10,111 @@ class TaskLists extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     this.$ = (q) => root.querySelector(q);
     root.innerHTML = `<style>
-:host{display:block;height:100%;overflow:auto;background:var(--primary-background-color);color:var(--primary-text-color);font:16px/1.45 system-ui}
-main{max-width:760px;margin:auto;padding:20px 16px 100px}
-header,form,nav,article{display:flex;align-items:center;gap:10px}
-button,input{color:inherit;background:var(--card-background-color);font:inherit;border:none;border-radius:16px;padding:12px;min-width:0}
-button{cursor:pointer;flex:none}button:hover{filter:brightness(.93)}
-h1{font:600 28px Georgia}h2{font-size:20px;overflow-wrap:anywhere;margin:28px 0 12px}
-nav{flex-wrap:wrap;margin:14px 0}nav button{max-width:100%;overflow-wrap:anywhere}
-input{flex:1;border:1px solid var(--divider-color)}
-.active,form button{background:#285a43;color:white}
-article{padding:10px 0;border-bottom:1px solid var(--divider-color)}
-article button,header button{background:none}article span{flex:1;overflow-wrap:anywhere}
-.done span{text-decoration:line-through;opacity:.65}
-input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:#285a43}
+ :host{display:block;height:100%;overflow:auto;background:var(--primary-background-color);color:var(--primary-text-color);font:16px/1.45 var(--primary-font-family,system-ui);--surface:var(--card-background-color,#fff);--line:var(--divider-color,#ddd);--accent:var(--primary-color,#079ac4)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+header,form,article,.row,label{display:flex;align-items:center;gap:10px}
+header{background:var(--surface);position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line);padding:7px 12px}
+button,input,select{color:inherit;font:inherit;background:transparent;border:none;min-width:0}
+button,select,label{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;gap:8px;padding:8px;border-radius:24px;flex:none}
+button:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+button:disabled{opacity:.5;cursor:default}
+#picker,#new,.primary{background:var(--accent);color:var(--text-primary-color,#fff);border-radius:32px;font-weight:600}
+#picker{position:relative;max-width:calc(100% - 112px);min-width:0;display:flex;align-items:center;padding:9px 11px 9px 18px;gap:6px}
+#picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#picker ha-icon{flex:none}
+select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+#picker:focus-within{outline:2px solid var(--primary-text-color);outline-offset:2px}
+#more,.row button,article button{margin-left:auto}
+main{max-width:760px;margin:10px auto;padding:0 9px 100px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#add{background:color-mix(in srgb,currentColor 10%,transparent);margin:16px 16px 12px;padding:6px 8px 6px 16px;border-radius:5px 5px 0 0;border-bottom:1px solid var(--secondary-text-color)}
+#add:focus-within{border-color:var(--accent)}
+input{flex:1}
+.group{padding:12px 10px 12px 17px}
+.group+.group{border-top:1px solid var(--line)}
+h2{font-size:16px;font-weight:600;margin:0;overflow-wrap:anywhere}
+label{flex:1;min-width:0;min-height:44px}
+article span{overflow-wrap:anywhere}
+article button{color:var(--secondary-text-color);--mdc-icon-size:20px}
+.done span{text-decoration:line-through}
+input[type=checkbox]{flex:none;width:21px;height:21px;margin:0 1px 0 4px;accent-color:var(--accent)}
 p,small{color:var(--secondary-text-color)}small{display:block}
-[hidden]{display:none}
-</style><main><header><button id="menu" aria-label="Меню"><ha-icon icon="mdi:menu"></ha-icon></button><h1>Покупки и дела</h1></header>
-<nav></nav><button id="new">＋ Категория</button>
-<form id="category" hidden><input required maxlength="60" placeholder="Название категории"><button>Создать</button><button type="button" id="cancel" aria-label="Отмена">×</button></form>
-<h2></h2><form id="add"><input required maxlength="300" placeholder="Новое дело"><button>Добавить</button></form><div role="alert"></div><section></section></main>`;
+p{margin:6px 0 12px;font-size:14px}
+#new{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));right:16px;padding:13px 19px;box-shadow:0 3px 10px #0003;max-width:calc(100% - 32px)}
+dialog{border:0;border-radius:20px;background:var(--surface);color:inherit;width:min(440px,95%);padding:20px;overflow-wrap:anywhere}
+dialog::backdrop{background:#0007}
+dialog h2{font-size:20px;margin-bottom:12px}
+dialog button{width:100%;padding:12px}
+#category{display:grid;gap:10px}
+#category input{border:1px solid var(--line);padding:12px;border-radius:10px;width:100%}
+.danger,[role=alert]{color:var(--error-color,#c73838)}
+[role=alert]:not(:empty){padding:12px}
+@media(max-width:700px){dialog{margin:auto auto 0;max-width:100%;width:100%;border-radius:22px 22px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}dialog:before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 18px}}
+</style>
+<header><button id="menu" aria-label="Меню"><ha-icon icon="mdi:menu"></ha-icon></button>
+<div id="picker"><span></span><ha-icon icon="mdi:chevron-down"></ha-icon><select aria-label="Категория"></select></div>
+<button id="more" aria-label="Действия с категорией"><ha-icon icon="mdi:dots-vertical"></ha-icon></button></header>
+<main><div role="alert"></div><div class="card">
+<form id="add"><input required maxlength="300" placeholder="Добавить элемент" aria-label="Добавить элемент"><button aria-label="Добавить"><ha-icon icon="mdi:plus"></ha-icon></button></form>
+<section></section></div>
+<button id="new"><ha-icon icon="mdi:plus"></ha-icon>Добавить категорию</button></main>
+<dialog aria-labelledby="heading"><h2 id="heading"></h2><div role="alert"></div>
+<form id="category" hidden><input required maxlength="60" placeholder="Название категории" aria-label="Название категории"><button class="primary">Создать</button></form>
+<div id="actions"></div><button id="cancel">Отмена</button></dialog>`;
+    this.drafts = new Map();
+    this.$("select").onchange = (e) => this.select(e.target.value);
+    this.$("#more").onclick = () => {
+      const current = this.h.states[this.idSelected];
+      if (!current) return;
+      const { friendly_name: name, ha_to_do_category: key } =
+        current.attributes;
+      this.dialog(name);
+      if (!key.startsWith("group_")) {
+        this.$("#actions").innerHTML =
+          "<p>Это встроенная категория. Её нельзя удалить.</p>";
+        this.$("#cancel").textContent = "Закрыть";
+        return;
+      }
+      const actions = this.$("#actions");
+      actions.innerHTML =
+        '<button id="deleteCategory" class="danger">Удалить категорию</button>';
+      this.$("#deleteCategory").onclick = () => {
+        this.$("#heading").textContent = "Удалить «" + name + "»?";
+        actions.innerHTML =
+          '<p>Все активные и завершённые записи этой категории будут удалены.</p><button id="confirm" class="danger">Удалить</button>';
+        this.$("#confirm").onclick = async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          try {
+            await this.h.callService("ha_to_do", "delete_category", {
+              category: key,
+            });
+            this.drafts.delete(current.entity_id);
+            if (b.isConnected) this.$("dialog").close();
+          } catch (err) {
+            this.error(err.message);
+            b.disabled = false;
+          }
+        };
+      };
+    };
     this.$("#menu").onclick = () =>
       this.dispatchEvent(
         new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true }),
       );
     this.$("#new").onclick = () => {
-      this.$("#new").hidden = true;
-      this.$("#category").hidden = false;
+      this.dialog("Добавить категорию", true);
       this.$("#category input").focus();
     };
-    this.$("#cancel").onclick = () => {
-      this.$("#category").hidden = true;
-      this.$("#new").hidden = false;
+    this.$("#cancel").onclick = () => this.$("dialog").close();
+    this.$("dialog").onclick = (e) => {
+      if (
+        e.target.tagName === "DIALOG" &&
+        e.clientY < e.target.getBoundingClientRect().top
+      )
+        e.target.close();
     };
     root.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -48,6 +122,7 @@ p,small{color:var(--secondary-text-color)}small{display:block}
         input = form.querySelector("input"),
         name = input.value.trim();
       if (!name || input.disabled) return;
+      const destination = this.idSelected;
       input.disabled = true;
       try {
         if (form.id === "category") {
@@ -56,10 +131,12 @@ p,small{color:var(--secondary-text-color)}small{display:block}
           this.$("#cancel").click();
         } else
           await this.h.callService("todo", "add_item", {
-            entity_id: this.idSelected,
+            entity_id: destination,
             item: name,
           });
-        input.value = "";
+        if (form.id === "category" || destination === this.idSelected)
+          input.value = "";
+        if (form.id === "add") this.drafts.delete(destination);
         this.error("");
       } catch (err) {
         this.pending = null;
@@ -68,13 +145,23 @@ p,small{color:var(--secondary-text-color)}small{display:block}
         input.disabled = false;
       }
     });
-    this.$("nav").onclick = (e) => {
-      const b = e.target.closest("button");
-      if (b) this.select(b.dataset.id);
-    };
     this.$("section").onclick = async (e) => {
       const target = e.target.closest("button,input");
       if (!target) return;
+      if (target.dataset.group) {
+        const key = target.dataset.group;
+        this.dialog(key === "done" ? "Завершено" : "Активно");
+        this.$("#actions").innerHTML =
+          '<button id="toggle">' +
+          (this[key] ? "Развернуть" : "Свернуть") +
+          " раздел</button>";
+        this.$("#toggle").onclick = () => {
+          this[key] = !this[key];
+          this.renderItems();
+          this.$("dialog").close();
+        };
+        return;
+      }
       const item = target.closest("article").dataset.uid;
       const deleting = target.tagName === "BUTTON";
       if (deleting && !confirm("Удалить запись?")) return;
@@ -100,8 +187,18 @@ p,small{color:var(--secondary-text-color)}small{display:block}
       }
     };
   }
+  dialog(title, creating = false) {
+    this.$("#heading").textContent = title;
+    this.$("#category").hidden = !creating;
+    this.$("#actions").replaceChildren();
+    this.$("#cancel").textContent = "Отмена";
+    this.$("dialog [role=alert]").textContent = "";
+    this.$("dialog").showModal();
+  }
   error(text) {
-    this.$("[role=alert]").textContent = text;
+    this.$(
+      this.$("dialog").open ? "dialog [role=alert]" : "main [role=alert]",
+    ).textContent = text;
   }
   set hass(h) {
     this.h = h;
@@ -126,50 +223,67 @@ p,small{color:var(--secondary-text-color)}small{display:block}
       this.lists.find((s) => s.entity_id === this.idSelected) ||
       this.lists[0];
     this.$("#add").hidden = !current;
-    if (current && this.idSelected !== current.entity_id)
-      this.select(current.entity_id);
+    if (!current) {
+      this.unsubscribe?.();
+      this.unsubscribe = null;
+      this.idSelected = this.token = null;
+      this.$("section").replaceChildren();
+      this.tabs();
+      return;
+    }
+    if (this.idSelected !== current.entity_id) this.select(current.entity_id);
     else this.tabs();
   }
   tabs() {
+    const s = this.h.states[this.idSelected];
+    this.$("#picker span").textContent =
+      s?.attributes.friendly_name || "Списки";
+    this.$("#more").disabled = !s;
     const html = this.lists
       .map(
-        (s) =>
-          `<button class="${this.idSelected === s.entity_id ? "active" : ""}" data-id="${esc(s.entity_id)}">${esc(s.attributes.friendly_name)} · ${esc(s.state)}</button>`,
+        (x) =>
+          `<option value="${esc(x.entity_id)}">${esc(x.attributes.friendly_name)} · ${esc(x.state)}</option>`,
       )
       .join("");
+    const select = this.$("select");
     if (html !== this.tabMarkup) {
+      select.innerHTML = html;
       this.tabMarkup = html;
-      this.$("nav").innerHTML = html;
     }
+    select.value = this.idSelected || "";
+  }
+  renderItems() {
+    this.$("section").innerHTML = [
+      ["active", "Активно"],
+      ["done", "Завершено"],
+    ]
+      .map(([key, title]) => {
+        const done = key === "done";
+        const rows = this.items.filter(
+          (i) => (i.status === "completed") === done,
+        );
+        return `<div class="group"><div class="row"><h2>${title}${this[key] ? " · " + rows.length : ""}</h2><button data-group="${key}" aria-label="Действия · ${title}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button></div>
+      <div ${this[key] ? "hidden" : ""}>${rows.map((i) => `<article data-uid="${esc(i.uid)}" class="${done ? "done" : ""}"><label><input type="checkbox" ${done ? "checked" : ""}><span>${esc(i.summary)}<small>${esc(i.due)} ${esc(i.description)}</small></span></label><button aria-label="Удалить запись"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button></article>`).join("") || "<p>Пока пусто</p>"}</div></div>`;
+      })
+      .join("");
   }
   async select(id) {
+    const input = this.$("#add input");
+    if (this.idSelected) this.drafts.set(this.idSelected, input.value);
+    input.value = this.drafts.get(id) || "";
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.idSelected = id;
+    this.active = this.done = false;
     const token = (this.token = Symbol());
     this.tabs();
-    this.$("h2").textContent = this.h.states[id].attributes.friendly_name;
-    this.$("#add input").placeholder =
-      this.h.states[id].attributes.ha_to_do_category === "shopping"
-        ? "Новый продукт"
-        : "Новое дело";
     this.$("section").replaceChildren();
     try {
       const stop = await this.h.connection.subscribeMessage(
         ({ items }) => {
           if (this.token !== token) return;
-          this.$("section").innerHTML =
-            (items || [])
-              .sort(
-                (a, b) =>
-                  Number(a.status === "completed") -
-                  Number(b.status === "completed"),
-              )
-              .map((i) => {
-                const done = i.status === "completed";
-                return `<article data-uid="${esc(i.uid)}" class="${done ? "done" : ""}"><input type="checkbox" aria-label="Выполнено" ${done ? "checked" : ""}><span>${esc(i.summary)}<small>${esc(i.due)} ${esc(i.description)}</small></span><button aria-label="Удалить"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button></article>`;
-              })
-              .join("") || "<p>В списке пока пусто</p>";
+          this.items = items || [];
+          this.renderItems();
         },
         { type: "todo/item/subscribe", entity_id: id },
       );

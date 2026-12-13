@@ -7,3 +7,13 @@ create_category:
       required: true
       selector:
         text:
+delete_category:
+  name: Удалить категорию
+  description: Удаляет пользовательскую категорию вместе со всеми записями.
+  fields:
+    category:
+      name: Идентификатор категории
+      description: Значение атрибута ha_to_do_category выбранного списка.
+      required: true
+      selector:
+        text:
