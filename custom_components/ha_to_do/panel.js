@@ -48,12 +48,12 @@ dialog::backdrop{background:#0007}
 dialog h2{font-size:20px;margin-bottom:12px}
 dialog button{width:100%;padding:12px;border-radius:14px}
 #actions{display:grid;gap:10px}
-#actions button,#cancel,header>button,.row button,article button,#add button{border:1px solid color-mix(in srgb,currentColor 48%,transparent)}
+#actions button,#cancel{border:1px solid color-mix(in srgb,currentColor 48%,transparent)}
 #actions button{background:color-mix(in srgb,currentColor 5%,transparent);font-weight:550}
-#actions button.danger,article button{color:var(--error-color,#c73838);border-color:currentColor}
+#actions button.danger{color:var(--error-color,#c73838);border-color:currentColor}
 #actions button:hover:not(:disabled),#cancel:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 #cancel{margin-top:16px;font-weight:600}
-#picker,.primary{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
+.primary{box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #category{display:grid;gap:10px}
 #category input{border:1px solid var(--line);padding:12px;border-radius:10px;width:100%}
