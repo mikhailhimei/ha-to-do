@@ -1,0 +1,9 @@
+create_category:
+  name: Создать категорию дел
+  description: Создаёт общий список в разделе «Покупки и дела».
+  fields:
+    name:
+      name: Название
+      required: true
+      selector:
+        text:
