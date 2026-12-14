@@ -27,7 +27,7 @@ button:disabled{opacity:.5;cursor:default}
 select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 #picker:focus-within{outline:2px solid var(--primary-text-color);outline-offset:2px}
 .row button,article button{margin-left:auto}
-main{max-width:760px;margin:10px auto;padding:0 9px 100px}
+main{min-height:100%;max-width:760px;margin:10px auto;padding:0 9px 100px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #add{background:color-mix(in srgb,currentColor 10%,transparent);margin:16px 16px 12px;padding:6px 8px 6px 16px;border-radius:5px 5px 0 0;border-bottom:1px solid var(--secondary-text-color)}
 #add:focus-within{border-color:var(--accent)}
