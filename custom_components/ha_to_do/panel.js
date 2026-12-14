@@ -14,7 +14,7 @@ class TaskLists extends HTMLElement {
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 header,form,article,.row,label{display:flex;align-items:center;gap:10px}
-header{background:var(--surface);position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line);padding:7px 12px}
+header{background:var(--surface);position:relative;z-index:2;border-bottom:1px solid var(--line);padding:7px 12px}
 button,input,select{color:inherit;font:inherit;background:transparent;border:none;min-width:0}
 button,select,label{cursor:pointer}
 button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;gap:8px;padding:8px;border-radius:24px;flex:none}

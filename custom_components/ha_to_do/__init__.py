@@ -24,7 +24,7 @@ async def async_setup_entry(hass, entry):
         webcomponent_name="family-task-lists",
         sidebar_title="Покупки и дела",
         sidebar_icon="mdi:checkbox-marked-circle-outline",
-        module_url="/ha_to_do/panel.js?v=1.3.2",
+        module_url="/ha_to_do/panel.js?v=1.3.3",
         embed_iframe=False,
     )
     return True
