@@ -10,11 +10,11 @@ class TaskLists extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     this.$ = (q) => root.querySelector(q);
     root.innerHTML = `<style>
- :host{display:block;height:100%;overflow:auto;background:var(--primary-background-color);color:var(--primary-text-color);font:16px/1.45 var(--primary-font-family,system-ui);--surface:var(--card-background-color,#fff);--line:var(--divider-color,#ddd);--accent:var(--primary-color,#079ac4)}
+ :host{display:block;height:100%;overflow:auto;scroll-padding-top:64px;background:var(--primary-background-color);color:var(--primary-text-color);font:16px/1.45 var(--primary-font-family,system-ui);--surface:var(--card-background-color,#fff);--line:var(--divider-color,#ddd);--accent:var(--primary-color,#079ac4)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 header,form,article,.row,label{display:flex;align-items:center;gap:10px}
-header{background:var(--surface);position:relative;z-index:2;border-bottom:1px solid var(--line);padding:7px 12px}
+header{background:var(--surface);position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line);padding:7px 12px}
 button,input,select{color:inherit;font:inherit;background:transparent;border:none;min-width:0}
 button,select,label{cursor:pointer}
 button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;gap:8px;padding:8px;border-radius:24px;flex:none}
@@ -27,7 +27,7 @@ button:disabled{opacity:.5;cursor:default}
 select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 #picker:focus-within{outline:2px solid var(--primary-text-color);outline-offset:2px}
 .row button,article button{margin-left:auto}
-main{min-height:100%;max-width:760px;margin:10px auto;padding:0 9px 100px}
+main{max-width:760px;margin:10px auto;padding:0 9px 100px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #add{background:color-mix(in srgb,currentColor 10%,transparent);margin:16px 16px 12px;padding:6px 8px 6px 16px;border-radius:5px 5px 0 0;border-bottom:1px solid var(--secondary-text-color)}
 #add:focus-within{border-color:var(--accent)}
